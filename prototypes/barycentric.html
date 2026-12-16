@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>重心坐标 · Graphics Hands On</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f8f7f2;--ink:#182538;--quiet:#516073;--rule:#ced2d3;--blue:#294fc9;--a:#bd382b;--b:#126e60;--c:#304aca}
+body{margin:0;background:var(--paper);color:var(--ink);font:clamp(17px,1.35vw,24px)/1.75 "Segoe UI","PingFang SC","Microsoft YaHei","WenQuanYi Zen Hei",sans-serif}
+button,a{color:inherit}button{background:none;border:none;cursor:pointer;font:inherit;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px}
+button:hover:not(:disabled),a:hover{color:var(--blue)}button:disabled{opacity:.3;cursor:default}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+#deck{margin:auto;width:min(90%,1680px);min-height:100svh;display:flex;flex-direction:column}
+header,footer,nav,.brand,.controls,.tools{display:flex;align-items:center;gap:1em}
+header,footer{justify-content:space-between;flex-wrap:wrap;font-size:15px;min-height:clamp(68px,10vh,100px);padding:10px 0}
+header{border-bottom:1px solid var(--rule)}
+.brand{font:600 13px/1.3 Arial,sans-serif;letter-spacing:.14em}
+.brand svg{width:31px}
+#topic{color:var(--quiet);font-size:14px}
+main{flex:1;display:grid;align-items:center;grid-template-columns:46% 54%;padding:3vh 0}
+article{padding-right:6%}
+#tag{font:600 .74em/1.6 Arial,sans-serif;letter-spacing:.15em;color:var(--blue)}
+h1{font-size:clamp(32px,3.27vw,62px);line-height:1.23;letter-spacing:-.045em;margin:.42em 0 .7em}
+.cover h1{font-size:clamp(56px,6.3vw,125px);margin:.18em 0 .42em}
+p{margin:.85em 0;text-wrap:pretty}
+.lead{font-size:1.18em;font-weight:500;line-height:1.65}
+.math,i,.number{font-family:"Cambria Math","Times New Roman",serif}
+.math{font-size:1.36em;line-height:1.55;white-space:nowrap;margin:.7em 0;font-variant-numeric:lining-nums}
+.math small{font-size:.8em}sub{font-size:.65em}
+.a{color:var(--a)}.b{color:var(--b)}.c{color:var(--c)}
+.note{color:var(--quiet);font-size:.87em;line-height:1.7;border-left:2px solid var(--blue);padding-left:1em;margin-top:1.5em}
+figure{margin:0;min-width:0}
+svg#graph{display:block;width:100%;max-height:62vh;overflow:visible;touch-action:pan-y;user-select:none}
+#point{cursor:grab;touch-action:none}
+#point:active{cursor:grabbing}
+figcaption{display:flex;justify-content:space-between;align-items:center;gap:.3em;margin:0 4%;font-size:14px;color:var(--quiet)}
+.tools{gap:12px;flex-shrink:0}.tools button{min-width:40px}
+footer{border-top:1px solid var(--rule);position:relative}
+#progress{position:absolute;top:-2px;left:0;height:3px;background:var(--blue);transition:width .32s}
+#count{font:17px/1.4 Consolas,monospace;white-space:nowrap}
+#count span{color:var(--quiet)}
+nav{gap:5px}nav button{width:32px}
+nav button:before{content:"";display:block;height:5px;width:100%;background:#cad0d8}
+nav button[aria-current]:before,nav button:hover:before{background:var(--blue)}
+.controls button{padding:0 10px}
+.controls #next{min-width:105px;background:var(--ink);color:white;padding:4px 17px}
+.controls #next:hover{background:var(--blue)}
+#keys{font-size:13px;color:var(--quiet)}
+#links{font-size:.8em;color:var(--blue)}
+@media(max-width:960px){#keys{display:none}body{font-size:16px}.math{font-size:1.22em}nav button{width:22px}}
+@media(max-width:760px){
+#deck{width:91%}header,footer{min-height:58px;font-size:14px;gap:6px}
+.brand{font-size:10px;gap:6px}.brand svg{width:22px}#topic{font-size:12px}
+main{display:block;padding:22px 0 8px}article{padding:0}h1{font-size:30px}.cover h1{font-size:52px}
+svg#graph{max-height:45vh}figcaption{margin:0;font-size:12px}.tools{gap:2px}
+nav{display:none}.controls{gap:3px}.controls #next{min-width:90px}footer{position:sticky;bottom:0;background:var(--paper);z-index:1}
+.math{font-size:min(5.4vw,23px);white-space:normal}.note{margin-top:1em}
+}
+@media(prefers-reduced-motion:reduce){#progress{transition:none}}
+</style>
+<div id="deck">
+<header>
+<div class="brand"><svg viewBox="0 0 32 30" aria-hidden="true"><path fill="#294fc9" d="M16 1 31 28H1Z"/><path fill="#f8f7f2" d="M16 10 24 24H8Z"/></svg>GRAPHICS HANDS ON</div>
+<span id="topic">光栅化　/　重心坐标</span>
+</header>
+<main>
+<article aria-live="polite"><div id="tag"></div><h1></h1><div id="copy"></div></article>
+<figure>
+<svg id="graph" viewBox="0 0 620 490" role="img" aria-labelledby="desc">
+<title id="desc"></title>
+<defs>
+<pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1.1" fill="#ccd2d5"/></pattern>
+<linearGradient id="line" gradientUnits="userSpaceOnUse" x1="82" y1="235" x2="538" y2="235"><stop stop-color="#f15b43"/><stop offset="1" stop-color="#21bd9c"/></linearGradient>
+<clipPath id="tri"><path d="M252 58 71 394 551 394Z"/></clipPath>
+</defs>
+<rect x="12" y="8" width="596" height="418" fill="url(#dots)"/>
+<g id="plot"></g>
+<g id="point"><circle r="24" fill="transparent"/><circle r="11" stroke="#182538" stroke-width="2" fill="white"/><circle r="5" fill="#182538"/></g>
+</svg>
+<figcaption><span id="caption"></span><span class="tools"><button id="pause"></button><button id="replay" aria-label="重播图示">↻ 重播</button></span></figcaption>
+</figure>
+</main>
+<footer><div id="progress"></div><div id="count"></div><nav aria-label="按页跳转"></nav>
+<div class="controls"><span id="keys">← → 翻页</span><button id="prev">上一页</button><button id="next"></button></div></footer>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const pages=[
+['BARYCENTRIC COORDINATES','重心坐标',`
+<p class="lead">三个顶点各有一种颜色。<br>三角形内部的颜色从哪里来？</p>
+<p>在一条线段上，一个比例就能描述位置，也能决定两端的颜色各占多少。</p>
+<p>把线段换成三角形，这两件事仍然可以用同一组数完成。</p>`,
+'三角形内的 P 和它所在位置的颜色',[[.12,.78],[.72,.1],[.15,.14],[.38,.37]]],
+['01　/　线段','从一个比例开始',`
+<p>从 A 走向 B，走完整段的比例记作 <i>t</i>。起点是 A，位移是 <i>t</i> 倍的向量 B − A。</p>
+<div class="math">P = A + <i>t</i> (B − A)<br>　 = <span class="a">(1 − <i>t</i>) A</span> + <span class="b"><i>t</i> B</span></div>
+<p>展开括号，两个端点的权重就出现了。沿着线段走，B 的权重从 0 增至 1，A 的权重同步减小。</p>
+<p class="note">两项之和恒为 1。即使 P 延伸到线段之外，这个等式也成立。</p>`,
+'同一段位移，两种写法',[[1,0],[0,1],[.65,.35]]],
+['02　/　仿射组合','两个方向，三个权重',`
+<p>设 A、B、C 不共线。以 A 为起点，沿 AB 和 AC 两个方向的位移可以唯一确定平面上的 P。</p>
+<div class="math">P − A = <span class="b">β (B − A)</span> + <span class="c">γ (C − A)</span></div>
+<p>把 A 的系数收集起来，记作 <span class="a">α = 1 − β − γ</span>，就得到 P 的<strong>重心坐标</strong> (α, β, γ)。</p>
+<div class="math">P = <span class="a">α A</span> + <span class="b">β B</span> + <span class="c">γ C</span><br>α + β + γ = 1</div>
+<p class="note">三个数只有两个自由度，恰好对应平面上的两个独立方向。</p>`,
+'从 A 出发，先沿 AB，再平行于 AC',[[.75,.16],[.47,.44],[.35,.34]]],
+['03　/　面积比','面积为什么能给出 α？',`
+<p>把 BC 当作底边。点到直线 BC 的有向高度记作 <i>h</i>，朝 A 的一侧为正。B 和 C 的高度都为 0。</p>
+<p>沿着底边的法向投影，取 B 为原点。由上一页的权重和为 1，有</p>
+<div class="math"><small>P − B = α (A − B) + γ (C − B)</small><br><span class="a"><i>h</i>(P) = α <i>h</i>(A)</span></div>
+<p>△PBC 和 △ABC 同底，面积之比等于高度之比。记 [XYZ] 为有向面积，顶点逆时针排列取正，顺时针取负。于是</p>
+<div class="math"><span class="a">α = [PBC] / [ABC]</span></div>`,
+'红色区域与整个三角形共用底边 BC',[[.08,.44],[.62,.12],[.4,.24]]],
+['04　/　覆盖判定','越过边，权重就变号',`
+<p>轮流选取三条底边，就能分别求出三个权重。每个分子都把对应的顶点换成了 P。</p>
+<div class="math"><span class="a">α = [PBC] / [ABC]</span><br><span class="b">β = [APC] / [ABC]</span><br><span class="c">γ = [ABP] / [ABC]</span></div>
+<p>以 BC 为例，P 与 A 同侧时 α 为正，在 BC 上为零，越过去就为负。三个闭半平面的交集正好是三角形。</p>
+<p class="note">三个权重都非负，P 就在三角形内或边界上。光栅化时，共享边上的采样点归谁还需额外的填充规则。</p>`,
+'P 穿过 BC 时，α 经过零',[[.4,.24],[0,.49],[0,.49],[-.15,.58]]],
+['05　/　属性插值','把权重交给颜色',`
+<p>希望颜色沿任意直线都按固定速率变化，就让颜色函数 <i>f</i> 是位置的仿射函数，即 <i>f</i>(X) = M X + b。</p>
+<div class="math"><small><i>f</i>(P) = M (α A + β B + γ C) + b<br>　　 = <span class="a">α <i>f</i>(A)</span> + <span class="b">β <i>f</i>(B)</span> + <span class="c">γ <i>f</i>(C)</span></small></div>
+<p>第二行的三个常量项加起来恰好是 (α + β + γ) b = b。权重和为 1，正是插值成立的关键。</p>
+<p class="note">图中把三个顶点的颜色转到线性 RGB 后加权，再编码回 sRGB 显示。</p>`,
+'色块显示 P 处插值得到的颜色',[[.95,.03],[.03,.94],[.03,.03],[.4,.35]]],
+['06　/　回到光栅化','一组坐标，两种用途',`
+<p>对一个屏幕采样点 P，三个有向面积比同时回答了两个问题。</p>
+<p><strong>它被覆盖吗？</strong><br>看符号。三个权重都非负，P 就落在闭三角形里。</p>
+<p><strong>它是什么颜色？</strong><br>看大小。对屏幕空间线性变化的颜色，三个权重决定了各顶点的贡献。</p>
+<p class="note">这套推导有个边界。透视投影后，物体表面上均匀变化的纹理坐标在屏幕上通常不再均匀。透视正确插值要处理的正是这个差异。</p>
+<a id="links" target="_blank" rel="noopener" href="https://pbr-book.org/4ed/Shapes/Triangle_Meshes">延伸阅读　pbrt 4e · Triangle Meshes ↗</a>`,
+'同一个 P，面积比例也是颜色权重',[[.25,.18],[.2,.64],[.5,.3]]]
+];
+const A=[252,58],B=[71,394],C=[551,394],vertices=[A,B,C];
+const colors=['#f15b43','#21bd9c','#5266ef'],ink=['#bd382b','#126e60','#304aca'];
+const clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x));
+function weights(x,y){
+  const a=(394-y)/336,b=(551-x-299*a)/480;
+  return [a,b,1-a-b];
+}
+function position([a,b,c]){return [252*a+71*b+551*c,58*a+394*(1-a)]}
+const linear=colors.map(hex=>hex.slice(1).match(/../g).map(h=>{
+  const v=parseInt(h,16)/255;
+  return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+}));
+function mix(w){
+  return [0,1,2].map(i=>{
+    const v=clamp(w[0]*linear[0][i]+w[1]*linear[1][i]+w[2]*linear[2][i]);
+    return Math.round(255*(v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055));
+  });
+}
+function gradient(){
+  const canvas=document.createElement('canvas');
+  canvas.width=960;canvas.height=672;
+  const ctx=canvas.getContext('2d'),im=ctx.createImageData(960,672);
+  for(let y=0;y<672;y++)for(let x=0;x<960;x++){
+    const w=weights(71+(x+.5)/2,58+(y+.5)/2);
+    if(Math.min(...w)>-.005)im.data.set([...mix(w),255],(y*960+x)*4);
+  }
+  ctx.putImageData(im,0,0);
+  return canvas.toDataURL();
+}
+const surface=document.createElementNS('http://www.w3.org/2000/svg','image');
+surface.setAttribute('href',gradient());
+for(const [key,val] of Object.entries({x:71,y:58,width:480,height:336,'clip-path':'url(#tri)'}))surface.setAttribute(key,val);
+$('#plot').before(surface);
+const paper='#f8f7f2',dark='#182538';
+function seg(u,v,col=dark,width=2,dash=''){
+  return `<line x1="${u[0]}" y1="${u[1]}" x2="${v[0]}" y2="${v[1]}" stroke="${col}" stroke-width="${width}" stroke-dasharray="${dash}"/>`;
+}
+function label([x,y],s,col=dark,size=23,align='middle'){
+  return `<text x="${x}" y="${y}" text-anchor="${align}" fill="${col}" font-family="Georgia,serif" font-size="${size}" font-style="italic" stroke="${paper}" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${s}</text>`;
+}
+function vertex([x,y],name,i,dx,dy){
+  return `<circle cx="${x}" cy="${y}" r="8" fill="${colors[i]}" stroke="${paper}" stroke-width="3"/>`+label([x+dx,y+dy],name,ink[i],27);
+}
+function arrow(u,v,col){
+  const theta=Math.atan2(v[1]-u[1],v[0]-u[0]);
+  return seg(u,v,col,4)+`<path transform="translate(${v}) rotate(${theta*180/Math.PI})" fill="${col}" d="M0 0 -15 -7 -15 7Z"/>`;
+}
+const fmt=n=>(Math.abs(n)<.005?0:n).toFixed(2).replace('-','−');
+let page=0,elapsed=0,time=0,frame=0,playing=false,dragging=false;
+const graph=$('#graph'),point=$('#point'),plot=$('#plot');
+function draw(w){
+  const [a,b,c]=w, isLine=page===1, shaded=[0,5,6].includes(page);
+  const P=isLine?[82+456*b,235]:position(w),[x,y]=P;
+  surface.style.display=shaded?'':'none';
+  let html='';
+  if(isLine){
+    html=seg([82,235],[538,235],'url(#line)',9)+vertex([82,235],'A',0,0,40)+vertex([538,235],'B',1,0,40);
+    html+=seg([82,184],[x,184],ink[1])+seg([82,175],[82,193],ink[1])+seg([x,175],[x,193],ink[1])+label([(82+x)/2,164],'t = '+fmt(b),ink[1]);
+    html+=label([310,343],`P = ${fmt(a)} A + ${fmt(b)} B`,dark,27);
+  }else{
+    if(!shaded)html+='<polygon points="252,58 71,394 551,394" fill="#e6ebf4" fill-opacity=".8"/>';
+    if(page===3||page===4){
+      html+=`<polygon points="${P} ${B} ${C}" fill="#f15b43" fill-opacity=".32" stroke="#bd382b" stroke-width="2"/>`;
+      html+=seg([30,394],[590,394],dark,1,'6 5');
+      if(page===3){
+        html+=seg(A,[252,394],dark,1.8,'5 5')+seg(P,[x,394],ink[0],2,'5 4');
+        html+=label([241,218],'h(A)',dark,21,'end')+label([x+9,(394+y)/2+7],'h(P)',ink[0],21,'start');
+      }
+    }
+    if(!shaded)html+='<polygon points="252,58 71,394 551,394" fill="none" stroke="#364761" stroke-width="2.2"/>';
+    if(page===2){
+      const Q=position([1-b,b,0]);
+      html+=seg(position([1-c,0,c]),P,'#74819a',1.7,'6 5')+arrow(A,Q,ink[1])+arrow(Q,P,ink[2]);
+      html+=label([(A[0]+Q[0])/2-16,(A[1]+Q[1])/2],'β AB',ink[1],21,'end');
+      html+=label([(Q[0]+x)/2+23,(Q[1]+y)/2-13],'γ AC',ink[2],21,'start');
+    }
+    if(page===6)vertices.forEach(v=>html+=seg(P,v,paper,2.5));
+    html+=vertex(A,'A',0,0,-19)+vertex(B,'B',1,-24,9)+vertex(C,'C',2,24,9);
+    if(page===4){
+      html+=label([425,85],a>.00001?'α > 0':a<-.00001?'α < 0':'α = 0',ink[0],30);
+    }
+    const row=466;
+    const start=shaded?110:144;
+    if(page===4){
+      html+=label([425,120],'α = '+fmt(a),ink[0],22);
+    }else{
+      w.forEach((n,i)=>html+=label([start+i*161,row],['α','β','γ'][i]+' = '+fmt(n),ink[i],24));
+      if(shaded)html+=`<rect x="520" y="442" width="49" height="29" rx="3" fill="rgb(${mix(w)})"/>`;
+    }
+  }
+  html+=label([x+18,y+(isLine?35:-13)],'P',dark,25,'start');
+  plot.innerHTML=html;
+  point.setAttribute('transform',`translate(${P})`);
+}
+function setPlaying(on){
+  cancelAnimationFrame(frame);playing=on;
+  $('#pause').textContent=on?'Ⅱ 暂停':'▷ 继续';
+  $('#pause').disabled=elapsed>=1;
+  $('#pause').style.visibility=elapsed>=1?'hidden':'visible';
+  if(on){time=performance.now();frame=requestAnimationFrame(tick)}
+}
+function render(){
+  const stops=pages[page][4],t=elapsed*(stops.length-1),i=Math.min(Math.floor(t),stops.length-2);
+  const u=(1-Math.cos(Math.PI*(t-i)))/2;
+  const [a,b]=stops[i].map((v,k)=>v+(stops[i+1][k]-v)*u);
+  draw([a,b,1-a-b]);
+}
+function tick(now){
+  elapsed=clamp(elapsed+Math.max(0,now-time)/((pages[page][4].length-1)*2200));
+  time=now;render();
+  if(elapsed<1)frame=requestAnimationFrame(tick);else setPlaying(false);
+}
+function replay(){elapsed=0;render();setPlaying(true)}
+$('#replay').onclick=replay;
+$('#pause').onclick=()=>setPlaying(!playing);
+function drag(e){
+  if(!dragging)return;
+  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(graph.getScreenCTM().inverse());
+  let w=weights(clamp(p.x,40,560),clamp(p.y,58,469));
+  if(page===1){const t=clamp((p.x-82)/456);w=[1-t,t,0]}
+  else{
+    w=w.map((v,i)=>Math.max(v,i===0&&page===4?-.21:0));
+    const sum=w.reduce((a,b)=>a+b);
+    w=w.map(v=>v/sum);
+  }
+  draw(w);
+}
+point.onpointerdown=e=>{
+  dragging=true;point.setPointerCapture(e.pointerId);
+  elapsed=1;setPlaying(false);drag(e);
+};
+point.onpointermove=drag;
+point.onlostpointercapture=()=>dragging=false;
+const go=n=>location.hash=String(clamp(n,0,pages.length-1)+1);
+pages.forEach((p,i)=>{
+  const b=document.createElement('button');
+  b.title=(i+1)+' · '+p[1];b.setAttribute('aria-label',b.title);
+  b.onclick=()=>go(i);$('nav').append(b);
+});
+function show(){
+  page=clamp(parseInt(location.hash.slice(1),10)||1,1,pages.length)-1;
+  const [tag,title,copy,caption]=pages[page];
+  $('article').classList.toggle('cover',!page);
+  $('#tag').textContent=tag;$('h1').textContent=title;$('#copy').innerHTML=copy;
+  $('#desc').textContent=caption;$('#caption').textContent=caption;
+  $('#count').innerHTML='0'+(page+1)+' <span>/ 0'+pages.length+'</span>';
+  $('#progress').style.width=(page+1)/pages.length*100+'%';
+  $('#prev').disabled=!page;$('#next').textContent=page===pages.length-1?'回到首页':'下一页 →';
+  [...$('nav').children].forEach((b,i)=>i===page?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  window.scrollTo(0,0);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){elapsed=1;setPlaying(false);render()}
+  else replay();
+}
+window.onhashchange=show;
+$('#prev').onclick=()=>go(page-1);
+$('#next').onclick=()=>go((page+1)%pages.length);
+window.onkeydown=e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const dest={ArrowRight:page+1,PageDown:page+1,ArrowLeft:page-1,PageUp:page-1,Home:0,End:pages.length-1}[e.key];
+  if(dest!==undefined){e.preventDefault();go(dest)}
+};
+show();
+</script>
+</html>
